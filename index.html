@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Caspher Networks</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- CDN Icons (Phosphor Icons or FontAwesome) -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Dexie.js -->
+    <script src="https://unpkg.com/dexie/dist/dexie.js"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            red: '#dc2626',
+                            yellow: '#eab308'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    </style>
+</head>
+
+<body class="bg-gray-100 text-gray-800 font-sans antialiased h-screen flex flex-col overflow-hidden">
+
+    <!-- Auth Section (Login/Register) -->
+    <div id="auth-section"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-red-600 to-yellow-500 p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 glass fade-in">
+            <div class="text-center mb-8">
+                <h1 class="text-4xl font-bold text-gradient mb-2">Caspher</h1>
+                <p class="text-gray-500">Connect with your world.</p>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <input type="email" id="login-email"
+                        class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-red-500 focus:border-red-500 focus:outline-none transition"
+                        placeholder="you@example.com" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <input type="password" id="login-password"
+                        class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-red-500 focus:border-red-500 focus:outline-none transition"
+                        placeholder="••••••••" required>
+                </div>
+                <button type="submit"
+                    class="w-full bg-gradient-to-r from-red-600 to-yellow-500 text-white font-bold py-3 rounded-lg hover:opacity-90 transition transform active:scale-95 shadow-lg">Sign
+                    In</button>
+                <div class="text-center mt-4">
+                    <p class="text-sm text-gray-600">Don't have an account? <a href="#" onclick="toggleAuth('register')"
+                            class="text-red-600 font-semibold hover:underline">Sign Up</a></p>
+                </div>
+            </form>
+
+            <!-- Register Form (Hidden by default) -->
+            <form id="register-form" class="space-y-4 hidden">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+                        <input type="text" id="reg-username"
+                            class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-red-500 focus:outline-none"
+                            placeholder="User" required>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <input type="email" id="reg-email"
+                        class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-red-500 focus:outline-none"
+                        placeholder="you@example.com" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <input type="password" id="reg-password"
+                        class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-red-500 focus:outline-none"
+                        placeholder="••••••••" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Bio (Optional)</label>
+                    <input type="text" id="reg-bio"
+                        class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-red-500 focus:outline-none"
+                        placeholder="Short bio...">
+                </div>
+                <button type="submit"
+                    class="w-full bg-gradient-to-r from-red-600 to-yellow-500 text-white font-bold py-3 rounded-lg hover:opacity-90 transition transform active:scale-95 shadow-lg">Create
+                    Account</button>
+                <div class="text-center mt-4">
+                    <p class="text-sm text-gray-600">Already have an account? <a href="#" onclick="toggleAuth('login')"
+                            class="text-red-600 font-semibold hover:underline">Sign In</a></p>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- App Container (Hidden until logged in) -->
+    <div id="app-container" class="flex-1 flex flex-col md:flex-row h-full hidden overflow-hidden">
+
+        <!-- Sidebar (Desktop) -->
+        <aside class="hidden md:flex flex-col w-64 bg-white border-r border-gray-200 h-full z-20 shadow-xl">
+            <div class="p-6">
+                <h1 class="text-2xl font-bold text-gradient">Caspher</h1>
+            </div>
+            <nav class="flex-1 px-4 space-y-2">
+                <a href="#" onclick="navigate('feed')" id="nav-feed"
+                    class="flex items-center space-x-3 px-4 py-3 text-gray-700 rounded-xl hover:bg-gray-100 transition nav-item active">
+                    <i class="ph ph-house text-2xl"></i>
+                    <span class="font-medium">Home</span>
+                </a>
+                <a href="#" onclick="navigate('explore')" id="nav-explore"
+                    class="flex items-center space-x-3 px-4 py-3 text-gray-700 rounded-xl hover:bg-gray-100 transition nav-item">
+                    <i class="ph ph-compass text-2xl"></i>
+                    <span class="font-medium">Explore</span>
+                </a>
+                <a href="#" onclick="navigate('messages')" id="nav-messages"
+                    class="flex items-center space-x-3 px-4 py-3 text-gray-700 rounded-xl hover:bg-gray-100 transition nav-item">
+                    <i class="ph ph-chat-circle text-2xl"></i>
+                    <span class="font-medium">Messages</span>
+                </a>
+                <a href="#" onclick="navigate('requests')" id="nav-requests"
+                    class="flex items-center space-x-3 px-4 py-3 text-gray-700 rounded-xl hover:bg-gray-100 transition nav-item relative">
+                    <i class="ph ph-users-three text-2xl"></i>
+                    <span class="font-medium">Requests</span>
+                    <span id="requests-badge"
+                        class="absolute right-4 top-1/2 -translate-y-1/2 bg-red-600 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center hidden">0</span>
+                </a>
+                <a href="#" onclick="alert('Groups coming soon!')"
+                    class="flex items-center space-x-3 px-4 py-3 text-gray-700 rounded-xl hover:bg-gray-100 transition nav-item">
+                    <i class="ph ph-users-three text-2xl"></i>
+                    <span class="font-medium">Groups</span>
+                </a>
+                <a href="#" onclick="alert('Pages coming soon!')"
+                    class="flex items-center space-x-3 px-4 py-3 text-gray-700 rounded-xl hover:bg-gray-100 transition nav-item">
+                    <i class="ph ph-flag text-2xl"></i>
+                    <span class="font-medium">Pages</span>
+                </a>
+                <a href="#" onclick="navigate('profile')" id="nav-profile"
+                    class="flex items-center space-x-3 px-4 py-3 text-gray-700 rounded-xl hover:bg-gray-100 transition nav-item">
+                    <i class="ph ph-user text-2xl"></i>
+                    <span class="font-medium">Profile</span>
+                </a>
+            </nav>
+            <div class="p-4 border-t border-gray-200">
+                <button onclick="logout()"
+                    class="flex items-center space-x-3 px-4 py-3 text-red-600 w-full rounded-xl hover:bg-red-50 transition">
+                    <i class="ph ph-sign-out text-2xl"></i>
+                    <span class="font-medium">Logout</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 relative h-full overflow-hidden bg-gray-50 main-content flex flex-col">
+
+            <!-- Mobile Header -->
+            <header
+                class="md:hidden bg-white/90 backdrop-blur-md border-b border-gray-200 px-4 py-3 flex items-center justify-between z-30 sticky top-0 gap-3">
+                <div class="flex items-center flex-1">
+                    <h1 class="text-xl font-bold text-gradient mr-3 shrink-0">Caspher</h1>
+                    <!-- Mobile Search -->
+                    <div class="relative w-full max-w-[200px]">
+                        <input type="text" id="mob-search" oninput="handleSearch(this.value)" placeholder="Search..."
+                            class="w-full bg-gray-100 rounded-full pl-8 pr-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-red-500">
+                        <i
+                            class="ph ph-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-1 shrink-0">
+                    <button onclick="navigate('messages')"
+                        class="p-2 text-gray-600 hover:bg-gray-100 rounded-full relative">
+                        <i class="ph ph-chat-circle text-2xl"></i>
+                        <span id="mob-messages-badge-header"
+                            class="absolute top-1 right-1 h-2 w-2 bg-red-600 rounded-full hidden border border-white"></span>
+                    </button>
+                    <!-- Small Profile Avatar Trigger -->
+                    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-red-500 to-yellow-500 p-0.5 cursor-pointer ml-1"
+                        onclick="navigate('profile')">
+                        <img id="header-avatar" src="https://ui-avatars.com/api/?name=User"
+                            class="w-full h-full rounded-full bg-white object-cover">
+                    </div>
+                </div>
+            </header>
+
+            <!-- Scrollable Content -->
+            <div id="content-area" class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6">
+                <!-- Content injected via JS -->
+            </div>
+
+            <!-- Mobile Bottom Navigation -->
+            <nav
+                class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-6 py-3 flex justify-between items-center z-50 pb-safe">
+                <button onclick="navigate('feed')"
+                    class="flex flex-col items-center text-gray-500 hover:text-red-600 transition nav-item-mobile active"
+                    id="mob-nav-feed">
+                    <i class="ph ph-house text-2xl"></i>
+                </button>
+                <button onclick="navigate('explore')"
+                    class="flex flex-col items-center text-gray-500 hover:text-red-600 transition nav-item-mobile"
+                    id="mob-nav-explore">
+                    <i class="ph ph-magnifying-glass text-2xl"></i>
+                </button>
+                <button onclick="openCreatePostModal()"
+                    class="flex flex-col items-center justify-center -mt-8 bg-gradient-to-r from-red-600 to-yellow-500 text-white w-14 h-14 rounded-full shadow-lg transform active:scale-95 transition">
+                    <i class="ph ph-plus text-2xl"></i>
+                </button>
+                <button onclick="navigate('messages')"
+                    class="flex flex-col items-center text-gray-500 hover:text-red-600 transition nav-item-mobile"
+                    id="mob-nav-messages">
+                    <i class="ph ph-chat-circle text-2xl"></i>
+                </button>
+                <button onclick="navigate('requests')"
+                    class="flex flex-col items-center text-gray-500 hover:text-red-600 transition nav-item-mobile relative"
+                    id="mob-nav-requests">
+                    <i class="ph ph-users-three text-2xl"></i>
+                    <span id="mob-requests-badge"
+                        class="absolute top-0 right-0 bg-red-600 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center hidden">0</span>
+                </button>
+                <button onclick="navigate('profile')"
+                    class="flex flex-col items-center text-gray-500 hover:text-red-600 transition nav-item-mobile"
+                    id="mob-nav-profile">
+                    <i class="ph ph-user text-2xl"></i>
+                </button>
+            </nav>
+        </main>
+
+        <!-- Right Sidebar (Suggested/News - Hidden on mobile) -->
+        <aside class="hidden lg:block w-80 bg-white border-l border-gray-200 p-6 overflow-y-auto">
+            <div class="mb-6">
+                <h3 class="font-bold text-gray-700 mb-4">Trending</h3>
+                <div class="space-y-4">
+                    <div class="flex items-start space-x-3 cursor-pointer hover:bg-gray-50 p-2 rounded-lg transition">
+                        <div class="bg-red-100 text-red-600 p-2 rounded-lg">
+                            <i class="ph ph-trend-up"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-gray-800">#CaspherLaunch</p>
+                            <p class="text-xs text-gray-500">2.5k posts</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start space-x-3 cursor-pointer hover:bg-gray-50 p-2 rounded-lg transition">
+                        <div class="bg-yellow-100 text-yellow-600 p-2 rounded-lg">
+                            <i class="ph ph-star"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-gray-800">#DesignInspo</p>
+                            <p class="text-xs text-gray-500">1.2k posts</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Create Post Modal -->
+    <div id="create-post-modal"
+        class="fixed inset-0 z-[60] bg-black/50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl p-6 slide-in">
+            <div class="flex justify-between items-center mb-4 border-b border-gray-100 pb-2">
+                <h3 class="text-lg font-bold">Create Post</h3>
+                <button onclick="closeCreatePostModal()"
+                    class="text-gray-500 hover:text-gray-800 rounded-full p-1 hover:bg-gray-100">
+                    <i class="ph ph-x text-xl"></i>
+                </button>
+            </div>
+            <div class="flex space-x-3 mb-4">
+                <img id="modal-user-avatar" src="https://ui-avatars.com/api/?name=User"
+                    class="w-10 h-10 rounded-full bg-gray-200">
+                <textarea id="post-content"
+                    class="w-full bg-gray-50 rounded-xl p-3 focus:outline-none focus:ring-1 focus:ring-red-500 resize-none h-32"
+                    placeholder="What's on your mind?"></textarea>
+            </div>
+
+            <div id="media-preview" class="mb-4 hidden">
+                <!-- Image preview goes here -->
+                <img id="preview-img" class="w-full h-48 object-cover rounded-lg">
+            </div>
+
+            <div class="flex justify-between items-center pt-2">
+                <div class="flex space-x-2 items-center">
+                    <label class="cursor-pointer text-red-600 hover:bg-red-50 p-2 rounded-full transition"
+                        title="Add Image">
+                        <i class="ph ph-image text-xl"></i>
+                        <input type="file" id="post-image" accept="image/*" class="hidden"
+                            onchange="previewImage(this)">
+                    </label>
+                    <button class="text-yellow-600 hover:bg-yellow-50 p-2 rounded-full transition" title="Add Emoji">
+                        <i class="ph ph-smiley text-xl"></i>
+                    </button>
+                    <!-- Sensitive Content Toggle -->
+                    <label
+                        class="flex items-center space-x-1 cursor-pointer hover:bg-gray-50 px-2 py-1 rounded-full transition ml-2 border border-dashed border-gray-300">
+                        <input type="checkbox" id="post-sensitive"
+                            class="form-checkbox h-4 w-4 text-red-600 rounded focus:ring-red-500 border-gray-300">
+                        <span class="text-xs text-gray-500 font-medium select-none">NSFW/18+</span>
+                    </label>
+                </div>
+                <button onclick="submitPost()"
+                    class="bg-gradient-to-r from-red-600 to-yellow-500 text-white px-6 py-2 rounded-full font-semibold hover:opacity-90 transition transform active:scale-95 shadow-md">Post</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Edit Profile Modal -->
+    <div id="edit-profile-modal"
+        class="fixed inset-0 z-[60] bg-black/50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 slide-in">
+            <div class="flex justify-between items-center mb-6 border-b border-gray-100 pb-2">
+                <h3 class="text-lg font-bold">Edit Profile</h3>
+                <button onclick="closeEditProfileModal()"
+                    class="text-gray-500 hover:text-gray-800 rounded-full p-1 hover:bg-gray-100">
+                    <i class="ph ph-x text-xl"></i>
+                </button>
+            </div>
+
+            <form id="edit-profile-form" class="space-y-4">
+                <div class="flex justify-center mb-4">
+                    <div class="relative group">
+                        <img id="edit-preview-avatar" src=""
+                            class="w-24 h-24 rounded-full border-4 border-white shadow-md object-cover bg-gray-200">
+                        <label
+                            class="absolute inset-0 flex items-center justify-center bg-black/40 text-white rounded-full opacity-0 group-hover:opacity-100 transition cursor-pointer">
+                            <i class="ph ph-camera text-2xl"></i>
+                            <input type="file" id="edit-profile-pic" accept="image/*" class="hidden"
+                                onchange="previewProfileImage(this)">
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+                    <input type="text" id="edit-username"
+                        class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-red-500 focus:outline-none"
+                        required>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Bio</label>
+                    <textarea id="edit-bio" rows="3"
+                        class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-red-500 focus:outline-none resize-none"></textarea>
+                </div>
+
+                <div class="pt-2">
+                    <button type="submit"
+                        class="w-full bg-gradient-to-r from-red-600 to-yellow-500 text-white font-bold py-2 rounded-lg hover:opacity-90 transition transform active:scale-95 shadow-md">Save
+                        Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- Photo Explorer Modal (Lightbox) -->
+    <div id="photo-explorer-modal"
+        class="fixed inset-0 z-[70] bg-black/95 hidden flex items-center justify-center p-4 backdrop-blur-md opacity-0 transition-opacity duration-300">
+        <button onclick="closePhotoExplorer()"
+            class="absolute top-4 right-4 text-white/70 hover:text-white bg-black/50 rounded-full p-2 transition z-10">
+            <i class="ph ph-x text-3xl"></i>
+        </button>
+        <img id="explorer-image" src=""
+            class="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl scale-95 transition-transform duration-300">
+    </div>
+
+    <!-- Comment Modal -->
+    <div id="comment-modal"
+        class="fixed inset-0 z-[60] bg-black/50 hidden flex items-end md:items-center justify-center p-0 md:p-4 backdrop-blur-sm">
+        <div
+            class="bg-white w-full md:max-w-lg h-[80vh] md:h-auto md:max-h-[80vh] rounded-t-2xl md:rounded-2xl shadow-2xl flex flex-col slide-in-bottom">
+            <div class="flex justify-between items-center p-4 border-b border-gray-100">
+                <h3 class="text-lg font-bold">Comments</h3>
+                <button onclick="closeCommentModal()"
+                    class="text-gray-500 hover:text-gray-800 rounded-full p-1 hover:bg-gray-100">
+                    <i class="ph ph-x text-xl"></i>
+                </button>
+            </div>
+
+            <div id="comments-list" class="flex-1 overflow-y-auto p-4 space-y-4">
+                <!-- Comments injected here -->
+            </div>
+
+            <form id="comment-form" class="p-4 border-t border-gray-100 bg-gray-50 rounded-b-2xl">
+                <div class="flex space-x-2">
+                    <input type="text" id="comment-input"
+                        class="flex-1 bg-white border border-gray-200 rounded-full px-4 py-2 focus:ring-2 focus:ring-red-500 focus:outline-none transition"
+                        placeholder="Write a comment..." autocomplete="off">
+                    <button type="submit"
+                        class="text-red-600 font-bold px-3 py-2 hover:bg-red-50 rounded-full transition">Post</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Share/Save Modal -->
+    <div id="share-modal"
+        class="fixed inset-0 z-[60] bg-black/50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-6 scale-95 transition-transform duration-200">
+            <div class="text-center mb-6">
+                <div
+                    class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="ph ph-check text-3xl"></i>
+                </div>
+                <h3 id="share-title" class="text-xl font-bold text-gray-900">Post Saved!</h3>
+                <p id="share-desc" class="text-gray-500 mt-2">This post has been saved to your collection.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="closeShareModal()"
+                    class="col-span-2 w-full py-3 bg-gray-100 text-gray-700 font-semibold rounded-xl hover:bg-gray-200 transition">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/db.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
